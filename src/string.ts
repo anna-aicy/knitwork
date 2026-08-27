@@ -10,7 +10,30 @@ export function genString(input: string, options: CodegenOptions = {}) {
   if (!options.singleQuotes) {
     return str;
   }
-  return `'${escapeString(str).slice(1, -1)}'`;
+  let result = "";
+  for (let i = 1; i < str.length - 1; i++) {
+    const char = str[i];
+    if (char === "\\") {
+      const next = str[i + 1];
+      if (next === '"') {
+        // JSON escapes double quotes, which don't need escaping in a
+        // single-quoted string literal.
+        result += '"';
+        i++;
+      } else if (next === "u") {
+        result += str.slice(i, i + 6);
+        i += 5;
+      } else {
+        result += char + next;
+        i++;
+      }
+    } else if (char === "'") {
+      result += "\\'";
+    } else {
+      result += char;
+    }
+  }
+  return `'${result}'`;
 }
 
 // https://github.com/rollup/rollup/blob/master/src/utils/escapeId.ts
